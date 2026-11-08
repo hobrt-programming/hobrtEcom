@@ -1,5 +1,10 @@
 RewriteEngine On
 
+# The MCP server (/mcp) reads the agent's key from the Authorization header,
+# which PHP doesn't receive under PHP-FPM/CGI unless it is passed on
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # Never serve dot files/folders (.git, .env, .vscode ...)
 RewriteRule (^|/)\.(?!well-known/) - [F,L]
 

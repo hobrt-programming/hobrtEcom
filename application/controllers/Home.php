@@ -234,6 +234,8 @@ class Home extends CI_Controller
 
 		$data['related_products'] = $this->m_p->s_a("products", array("id <>" => $product->id, "cat" => $product->cat), 4);
 
+		tracking()->event('ViewContent', array('items' => track_items(array($product))));
+
 		$this->load->view(template . "/product", $data);
 	}
 
@@ -348,6 +350,15 @@ class Home extends CI_Controller
 
 				$o = $this->m_p->ins("orders", $arr);
 
+				// sent from the server now; the thanks page sends the browser part with the same id
+				$this->session->set_userdata("track_purchase", tracking()->event('Purchase', array(
+					'order_id' => $o,
+					'value' => $tprice + $ship,
+					'items' => track_items($data['info'], array_column($products, 'q', 'id')),
+					'customer' => array('name' => $arr['name'], 'phone' => $arr['tele'], 'city' => $arr['city']),
+					'url' => base_url('cart'),
+				), FALSE));
+
 				send_sms($o);
 
 				$data = [
@@ -371,6 +382,11 @@ class Home extends CI_Controller
 
 
 			$data['ids'] = implode(",", $ids);
+
+			if ($data['info'] && $this->input->method() !== "post")
+				tracking()->event('InitiateCheckout', array('items' => track_items($data['info'], array_map(function ($line) {
+					return clean_qty($line['q'] ?? 1);
+				}, $arr))));
 		} else
 			$data['info'] = array();
 
@@ -396,6 +412,11 @@ class Home extends CI_Controller
 	public function thanks()
 	{
 		$data['code_header'] = $this->m_p->get_html_codes(5);
+
+		if ($e = $this->session->userdata("track_purchase")) {
+			tracking()->browser_event($e);
+			$this->session->unset_userdata("track_purchase");
+		}
 
 		$this->load->view(template . "/end", $data);
 	}

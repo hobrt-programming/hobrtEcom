@@ -1,11 +1,6 @@
 <?php include_once 'header.php'; ?>
 
 
-<script>
-	if(typeof fbq !== 'undefined')
-		fbq('track', 'ViewContent');
-
-</script>
 
 
 <!--Start WEBSITE-DESCRIPTION -->

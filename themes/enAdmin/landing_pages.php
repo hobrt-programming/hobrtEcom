@@ -595,7 +595,6 @@
             },
             callbacks: {
                 onImageUpload: function(files) {
-                    alert('onImageUpload')
                     sendFile(files[0], $(this));
                 },
                 onAudioUpload: function(files) {

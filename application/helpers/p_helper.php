@@ -925,3 +925,63 @@ if (!function_exists('landing_reviews_from_post')) {
 		return $out;
 	}
 }
+
+if (!function_exists('tracking')) {
+	/** The ad tracking of this request (libraries/Hb_tracking.php) */
+	function tracking()
+	{
+		$CI = &get_instance();
+		if (!isset($CI->hb_tracking))
+			$CI->load->library('hb_tracking');
+		return $CI->hb_tracking;
+	}
+}
+
+if (!function_exists('tracking_head')) {
+	/** Tag Manager, the Facebook and TikTok pixels and the page's events, for the themes' <head> */
+	function tracking_head()
+	{
+		try {
+			return tracking()->head();
+		} catch (Throwable $e) {
+			// a store whose database isn't upgraded yet still shows its pages
+			log_message('error', 'tracking: ' . $e->getMessage());
+			return '';
+		}
+	}
+}
+
+if (!function_exists('track_items')) {
+	/** Products as tracking items: [[id, title, price after discount, qty]] */
+	function track_items(array $products, array $qty = array())
+	{
+		$items = array();
+		foreach ($products as $p)
+			$items[] = array('id' => (int) $p->id, 'title' => (string) $p->title, 'price' => (float) floor($p->price - ($p->price * $p->discount / 100)), 'qty' => (int) ($qty[$p->id] ?? 1));
+		return $items;
+	}
+}
+
+if (!function_exists('update_available')) {
+	/** The newer release on GitHub, '' when none (checked at most every 12 hours, for the admin header) */
+	function update_available()
+	{
+		static $version = NULL;
+		if ($version === NULL) {
+			$version = '';
+			try {
+				$CI = &get_instance();
+				$CI->load->library('hb_updater');
+				if ($CI->hb_updater->blocked() === '') {
+					$latest = $CI->hb_updater->latest();
+					if ($latest['version'] !== '' && $CI->hb_updater->is_newer($latest['version']))
+						$version = $latest['version'];
+				}
+			} catch (Throwable $e) {
+				$version = '';
+			}
+		}
+		return $version;
+	}
+}
+

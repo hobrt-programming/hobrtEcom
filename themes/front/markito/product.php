@@ -1,9 +1,5 @@
 <?php include_once 'header.php'; ?>
 
-<script>
-	if (typeof fbq !== 'undefined')
-		fbq('track', 'ViewContent');
-</script>
 
 <?= $inline_css("css/lightslider.min.css") /* lightSlider 1.1.6, controls image still from cdnjs */ ?>
 

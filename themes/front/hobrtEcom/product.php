@@ -9,11 +9,6 @@
 	.review-card .review-image { max-width: 100%; max-height: 160px; border-radius: .25rem; margin-top: .5rem; }
 </style>
 
-<script>
-	if(typeof fbq !== 'undefined')
-		fbq('track', 'ViewContent');
-
-</script>
 			<!-- Main -->
 			<section>
 			<div class="container mt-5">

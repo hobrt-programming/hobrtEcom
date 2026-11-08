@@ -34,35 +34,7 @@ $btn = '<button class="btn-move"> <i class="fas fa-shopping-cart"></i> أطلب 
 
 	<?php endif; ?>
 
-	<?php $pixels = $p->pixel;
-		if(!empty($pixels)) { ?>
-
-		<script>
-			!function(f,b,e,v,n,t,s)
-			{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-			n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-			if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-			n.queue=[];t=b.createElement(e);t.async=!0;
-			t.src=v;s=b.getElementsByTagName(e)[0];
-			s.parentNode.insertBefore(t,s)}(window, document,'script',
-			'https://connect.facebook.net/en_US/fbevents.js');
-
-			<?php
-			
-			$pixels = trim($pixels);
-			
-			$pixels = explode("/", $pixels);
-
-			foreach ($pixels as $pixel) { ?>
-
-				fbq('init', '<?=trim($pixel);?>');
-
-			<?php } ?>
-
-			fbq('track', 'PageView');
-		</script>
-
-	<?php } ?>
+	<?php echo tracking_head(); ?>
 
 	<style>
 
@@ -528,9 +500,6 @@ body {
 			
             
             if(save == "yes"){
-                
-                if(typeof fbq !== 'undefined')
-				    fbq('track', 'Purchase', {currency: <?= json_encode((string) setting('currency')) ?>, value: total});
                 
 			    $("#formOrder").submit();
 			    

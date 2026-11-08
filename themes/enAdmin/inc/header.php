@@ -158,6 +158,15 @@
 				</a>
 			</li>
 
+			<!-- UPDATE -->
+			<li class="nav-item">
+				<a class="nav-link" href="<?php echo base_url("admin/upgrade"); ?>">
+					<i class="fas fa-sync"></i>
+					<span><?= lang("admin_h409") ?></span>
+					<?php if (update_available() !== ''): ?><span class="badge badge-danger badge-counter">1</span><?php endif; ?>
+				</a>
+			</li>
+
 			<!-- PAGES -->
 			<li class="nav-item">
 				<a class="nav-link" href="<?php echo base_url("admin/pages"); ?>">
@@ -197,6 +206,8 @@
 						<a class="collapse-item" href="<?php echo base_url("admin/gsheets"); ?>">Google Sheet</a>
 						<a class="collapse-item" href="<?php echo base_url("admin/sms"); ?>">Hbsms</a>
 						<a class="collapse-item" href="<?php echo base_url("admin/ai_settings"); ?>"><?= lang("admin_h258") ?></a>
+						<a class="collapse-item" href="<?php echo base_url("admin/mcp"); ?>"><?= lang("admin_h349") ?></a>
+						<a class="collapse-item" href="<?php echo base_url("admin/tracking"); ?>"><?= lang("admin_h379") ?></a>
 					</div>
 				</div>
 			</li>

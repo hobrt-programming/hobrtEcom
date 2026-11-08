@@ -635,6 +635,66 @@ EOD;
 		}
 	}
 
+	/**
+	 * AI agents: keys for Claude Code, Codex, Cursor... to use the store's
+	 * MCP server at /mcp (controllers/Mcp.php). A key is shown once, only
+	 * its sha256 is kept.
+	 */
+	public function mcp()
+	{
+		// the table arrives with database version 7 (admin > upgrade)
+		$migrator = db_migrator();
+		$data['ready'] = $migrator && $migrator->current_version() >= 7;
+		$data['new_key'] = NULL;
+		$data['revoked'] = FALSE;
+
+		if ($data['ready'] && $this->input->method() === 'post') {
+			if ($this->input->post('revoke')) {
+				$this->m_p->delete('mcp_tokens', array('id' => (int) $this->input->post('revoke')));
+				$data['revoked'] = TRUE;
+			} else {
+				$key = 'hbm_' . bin2hex(random_bytes(24));
+				$this->m_p->ins('mcp_tokens', array(
+					'admin' => (int) is_login('admin_login'),
+					'name' => mb_substr(trim(strip_tags((string) $this->input->post('name'))), 0, 100) ?: 'AI agent',
+					'token' => hash('sha256', $key),
+					'hint' => substr($key, -4),
+					'access' => $this->input->post('access') === 'write' ? 'write' : 'read',
+					'created' => time(),
+				));
+				$data['new_key'] = $key;
+			}
+		}
+
+		$data['keys'] = $data['ready'] ? $this->db->select('k.*, a.username')->from('mcp_tokens k')->join('admins a', 'a.id = k.admin', 'left')->order_by('k.id', 'DESC')->get()->result() : array();
+		$data['endpoint'] = base_url('mcp');
+		$this->load->view(admin . '/mcp', $data);
+	}
+
+	/**
+	 * Tracking: Facebook and TikTok pixels with their server tokens, Tag
+	 * Manager and GA4 (libraries/Hb_tracking.php). Tokens are never shown
+	 * again: an empty field keeps the saved one.
+	 */
+	public function tracking()
+	{
+		$this->load->library('hb_tracking');
+		$data['saved'] = FALSE;
+		$data['test'] = NULL;
+
+		if ($this->input->method() === 'post') {
+			Hb_tracking::save((array) $this->input->post(NULL, FALSE));
+			$data['saved'] = TRUE;
+			if ($this->input->post('send_test')) {
+				$fresh = new Hb_tracking();
+				$data['test'] = $fresh->test();
+			}
+		}
+
+		$data['t'] = Hb_tracking::load();
+		$this->load->view(admin . '/tracking', $data);
+	}
+
 	/** One step of the template editor assistant (the browser repeats while 'continue' is TRUE) */
 	public function ai_chat()
 	{
@@ -1537,19 +1597,59 @@ EOD;
 		if (!$migrator)
 			show_error("The database upgrade needs the pdo database driver.", 500);
 
-		$data = array("log" => NULL, "error" => NULL);
+		$this->load->library('hb_updater');
+		$data = array("log" => NULL, "error" => NULL, "update_error" => NULL, "restored" => NULL, "conflicts" => NULL);
 
 		if ($this->input->method() === "post") {
+			$action = (string) $this->input->post("action");
 			try {
-				$data["log"] = $migrator->migrate();
+				if ($action === "update" || $action === "confirm") {
+					// files from the latest release; the database is updated next, by the new code
+					$latest = $this->hb_updater->latest($action === "update");
+					if (!$this->hb_updater->is_newer($latest['version']))
+						throw new RuntimeException("This store already has the latest version.");
+
+					// files with the merchant's changes that this release changes too: they choose first
+					$replace = array();
+					if ($action === "confirm" && $this->input->post("version") === $latest['version'])
+						$replace = array_values(array_filter((array) $this->input->post("replace"), 'is_string'));
+					else
+						$data["conflicts"] = $this->hb_updater->prepare($latest);
+
+					if (!$data["conflicts"]) {
+						$this->session->set_flashdata("update_report", $this->hb_updater->update($latest, $replace));
+						redirect("admin/upgrade");
+					}
+				} elseif ($action === "restore") {
+					$data["restored"] = $this->hb_updater->restore((string) $this->input->post("backup"));
+				} else {
+					$data["log"] = $migrator->migrate();
+				}
 			} catch (Throwable $e) {
-				log_message("error", "upgrade: " . $e->getMessage());
-				$data["error"] = $e->getMessage();
+				log_message("error", "upgrade ($action): " . $e->getMessage());
+				$data[in_array($action, array("update", "confirm", "restore"), TRUE) ? "update_error" : "error"] = $e->getMessage();
 			}
 		}
 
 		$data["current"] = $migrator->current_version();
 		$data["latest"] = Hb_migrator::VERSION;
+
+		$data["report"] = $this->session->flashdata("update_report");
+		$data["installed"] = $this->hb_updater->installed()["version"];
+		$data["blocked"] = $this->hb_updater->blocked();
+		$data["release"] = NULL;
+		$data["release_error"] = NULL;
+		if (!$data["blocked"]) {
+			try {
+				$data["release"] = $this->hb_updater->latest((bool) $this->input->get("check"));
+				if ($data["release"]["version"] === "")
+					$data["release"] = NULL;
+			} catch (Throwable $e) {
+				$data["release_error"] = $e->getMessage();
+			}
+		}
+		$data["newer"] = $data["release"] && $this->hb_updater->is_newer($data["release"]["version"]);
+		$data["backups"] = $data["blocked"] ? array() : $this->hb_updater->backups();
 
 		$this->load->view(admin . "/upgrade", $data);
 	}

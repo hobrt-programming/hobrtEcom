@@ -30,6 +30,12 @@ class Landing extends CI_Controller {
 		foreach($data['info'] as $key)
 		{
 			$upsell = $key->upsell ?? "";
+			tracking()->use_fb_pixels(explode("/", (string) $key->pixel));
+		}
+
+		if ($e = $this->session->userdata("track_purchase")) {
+			tracking()->browser_event($e);
+			$this->session->unset_userdata("track_purchase");
 		}
 
 		$upsell_ids = array_filter(array_map('intval', explode(",", $upsell ?? "")));
@@ -64,6 +70,12 @@ class Landing extends CI_Controller {
 
 		if(!$data['p'])
 			show_404();
+
+		$p = $data['p'];
+		tracking()->use_fb_pixels(explode("/", (string) $p->pixel));
+		$product = $this->m_p->findOneById("products", $p->product_id);
+		if ($product)
+			tracking()->event('ViewContent', array('items' => array(array('id' => (int) $product->id, 'title' => (string) $p->title, 'price' => (float) floor($p->price * (100 - $p->discount) / 100), 'qty' => 1))));
 
 		$this->load->view("landing/index", $data);
 
@@ -138,6 +150,17 @@ class Landing extends CI_Controller {
 		);
 
 		$ido = $this->m_p->ins("orders", $arr);
+
+		// sent from the server now; the thanks page sends the browser part with the same id
+		$page = $data['info'][0];
+		tracking()->use_fb_pixels(explode("/", (string) $page->pixel));
+		$this->session->set_userdata("track_purchase", tracking()->event('Purchase', array(
+			'order_id' => $ido,
+			'value' => $tprice + $ship,
+			'items' => array(array('id' => (int) $page->product_id, 'title' => (string) $page->title, 'price' => round($tprice / max(1, $qty), 2), 'qty' => $qty)),
+			'customer' => array('name' => $fullname, 'phone' => $phone, 'city' => (string) $this->input->post("city")),
+			'url' => base_url('l/' . $page->slug),
+		), FALSE));
 
 		$this->session->set_userdata("price", $tprice + $ship);
 		$this->session->set_userdata("landing", $id);

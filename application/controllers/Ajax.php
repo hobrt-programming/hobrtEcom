@@ -124,6 +124,9 @@ class Ajax extends CI_Controller {
 
 		if(count($info) > 0)
 		{
+			// the page fires the browser part with the same id (hbTrack in tracking_head)
+			$ret['track'] = tracking()->event('AddToCart', array('items' => track_items($info, array($id => $q))), FALSE);
+
 			foreach($info as $key)
 			{
 				$title 	= $key->title;

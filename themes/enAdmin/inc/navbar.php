@@ -71,6 +71,14 @@
 
 </nav>
 <!-- End of Topbar -->
+<?php if (!db_upgrade_pending() && $this->router->method !== 'upgrade' && ($new_release = update_available()) !== ''): ?>
+<div class="container-fluid">
+	<div class="alert alert-info d-flex justify-content-between align-items-center">
+		<span><i class="fas fa-gift"></i> <?= lang("admin_h414") ?>: <b dir="ltr"><?= html_escape($new_release) ?></b></span>
+		<a class="btn btn-sm btn-info" href="<?php echo base_url("admin/upgrade"); ?>"><?= lang("admin_h416") ?></a>
+	</div>
+</div>
+<?php endif; ?>
 <?php if (db_upgrade_pending() && $this->router->method !== 'upgrade'): ?>
 <div class="container-fluid">
 	<div class="alert alert-warning d-flex justify-content-between align-items-center">

@@ -176,21 +176,9 @@
 								<p class="text-primary m-0 font-weight-bold">SEO <?php echo lang("admin_h15") ?></p>
 							</div>
 							<div class="card-body">
-									<div class="form-row">
-										<div class="col-12">
-											<div class="form-group">
-												<label for="inp1">Facebook pixel ids one per line </label>
-												<textarea rows="4" name="fbpixel" class="form-control" placeholder="xxxxxxxxxxxxxxxx &#10;xxxxxxxxxxxxxxxx"><?php echo $key->fbpixel; ?></textarea>
-											</div>
-										</div>
-									</div>
-									<div class="form-row">
-										<div class="col-12">
-											<div class="form-group">
-												<label for="inp1">TikTok pixel ids one per line </label>
-												<textarea rows="4" name="tiktok_pixel" class="form-control" placeholder="xxxxxxxxxxxxxxxx &#10;xxxxxxxxxxxxxxxx"><?php echo $key->tiktok_pixel; ?></textarea>
-											</div>
-										</div>
+									<div class="alert alert-info small">
+										<i class="fas fa-bullseye"></i> <?= lang("admin_h405") ?>
+										<a href="<?php echo base_url("admin/tracking"); ?>"><?= lang("admin_h379") ?></a>
 									</div>
 									<div class="form-row">
 										<div class="col-12">

@@ -19,10 +19,11 @@
  *   4 - newsletter subscribers table, settings.newsletter
  *   5 - ai_chats (template editor assistant history)
  *   6 - settings.currency_ar (currency name shown on Arabic store pages)
+ *   7 - mcp_tokens (access keys for AI agents connected to /mcp)
  **/
 class Hb_migrator
 {
-	const VERSION = 6;
+	const VERSION = 7;
 
 	/** @var PDO */
 	private $db;
@@ -296,6 +297,20 @@ class Hb_migrator
 					'updated' => "int(11) NOT NULL DEFAULT 0",
 				),
 				'indexes' => array('idx_chat' => 'chat_id', 'idx_page' => 'admin, theme, file(191)'),
+			),
+			// keys of the AI agents (Claude Code, Codex...) that use the store's MCP server (version 7)
+			'mcp_tokens' => array(
+				'columns' => array(
+					'id' => $id,
+					'admin' => "int(11) NOT NULL DEFAULT 0",
+					'name' => "varchar(100) NOT NULL DEFAULT ''",
+					'token' => "char(64) NOT NULL",
+					'hint' => "varchar(10) NOT NULL DEFAULT ''",
+					'access' => "varchar(10) NOT NULL DEFAULT 'read'",
+					'created' => "int(11) NOT NULL DEFAULT 0",
+					'last_used' => "int(11) NOT NULL DEFAULT 0",
+				),
+				'indexes' => array('idx_token' => 'token'),
 			),
 			'slider' => array(
 				'columns' => array(

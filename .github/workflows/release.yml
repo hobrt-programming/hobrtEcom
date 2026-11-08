@@ -41,6 +41,15 @@ jobs:
         run: |
           version="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # the version and every file's sha256: admin > Update compares releases with it
+          # and keeps the files the merchant changed (libraries/Hb_updater.php)
+          VERSION="$version" php -r '
+            $files = array();
+            $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("build", FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) $files[substr($f->getPathname(), 6)] = hash_file("sha256", $f->getPathname());
+            ksort($files);
+            file_put_contents("build/application/release.json", json_encode(array("version" => getenv("VERSION"), "files" => $files), JSON_UNESCAPED_SLASHES));
+          '
           # files at the root of the ZIP: extract it straight into the web root
           (cd build && zip -qr9 "../hobrtEcom-$version.zip" .)
           ls -lh "hobrtEcom-$version.zip"
